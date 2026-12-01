@@ -28,6 +28,7 @@ What it gives an operator *and* a scientist:
 - **Two interchangeable propagation kernels behind one contract** — a polygon-front **Huygens** solver (`solver="huygens"`, the production path) and a quasi-static **eikonal arrival-time field** (`solver="arrival_field"`, which also backs the ensemble-quantile path). Both consume the same fuel / wind / slope / barrier field and the same FBP providers, so a run can be re-solved on the other kernel without touching a single input — which is what makes the propagator itself measurable as an experimental variable (see finding 11).
 - **Calibrated Karst envelope** for the cross-border region with versioned priors and a single resolver entry point so production routing is auditable and reproducible. Cross-border and Italian/FVG deployments are pinned to priors **v17** (promoted 2026-08-01), with a per-event routing table that records in code — with its evidence — every event served from anything other than the base row.
 - **Cross-border data layer** — bilateral DTM and CHM, infrastructure (roads, railways, firebreaks), dry-stone-wall cadastres (FVG CTRN + SLO RUBIN + OSM), hydrography with barrier tagging, conservation overlays with a restoration traffic-light policy, and a canonical cross-border fire registry (1964–2026; see finding 8) — all served from one AOI catalogue contract.
+- **Forecast weather after the last observation** (`weather_source="forecast"`, live since 2026-10-04) — opt-in and advisory: numerical-weather-prediction hours replace the held last observation. Off by default, because its first gate found the forecast wind worse than persistence (finding 23).
 - **Operator HTTP API** with async simulation, ensemble fan-out, live Server-Sent-Events perimeter streaming, time-to-impact for points / lines / **polygons and MultiPolygons**, structured error codes and Prometheus metrics. Designed to drop in behind any HTTP + GeoJSON / PMTiles / COG client (Cesium, Leaflet, QGIS workflows, civil-protection cockpits).
 - **An auditable run-explanation surface** — `GET /runs/{run_id}/explain` reports, per run, which kernel actually ran, the weather provenance and any fallback or downgrade, and the **real** AI-usage flags (`emulator_used`, `emulator_members`, `emulator_n_ood`, `narrator_engine`). Worth stating plainly because it was not always true: that AI block had been structurally all-null since it shipped — written against a producer schema that never existed — so for the first two days of the live AI rollout an operator auditing a run through the API could not distinguish a U-Net-ensemble run from a physics one, nor LLM narrator prose from the deterministic template. Repaired 2026-09-02, and recorded here rather than quietly patched.
 - **Intervention-scenario planning** (`POST /planning/intervention-scenario`, async jobs with progress and recovery) — fuel-treatment and firebreak scenarios scored against the **conservation constraint matrix**, not merely against the fuel map. An earlier iteration of this lever re-implemented the fuel crosswalk pixel-wise and bypassed the Natura 2000 constraint set entirely, which would have let it "convert" protected polygons; it is now constraint-bound by construction.
@@ -59,9 +60,9 @@ See [MODEL.md](MODEL.md) for a fuller methodological summary.
 
 ## Scientific findings — current highlights
 
-> Detailed paper-grade findings live in the project's append-only scientific-findings log, with append-only audit trail — **493 numbered findings as of 2026-09-04**, each with its receipts, its pre-registration where it had one, and its refutations. Below are the *published* highlights that practitioners, paper reviewers and external benchmarkers should know about today.
+> Detailed paper-grade findings live in the project's append-only scientific-findings log, with append-only audit trail — **916 numbered findings as of 2026-11-25**, each with its receipts, its pre-registration where it had one, and its refutations. Below are the *published* highlights that practitioners, paper reviewers and external benchmarkers should know about today.
 >
-> **Most of these are negative results, and that is deliberate.** Findings 4, 5, 10, 11, 12, 13 and 14 each record something that did *not* work, or a number that turned out to be an artifact of the defect it was fit on. We publish them because the alternative — a highlights reel of the directions that happened to pay off — is precisely what makes an external benchmarker repeat our dead ends. Where a claim here was later narrowed or corrected, the correction is stated in place rather than the original quietly edited.
+> **Most of these are negative results, and that is deliberate.** Findings 4, 5, 10, 11, 12, 13 and 14, and nearly everything in the September–November digest (15 to 30), each record something that did *not* work, or a number that turned out to be an artifact of the defect it was fit on. We publish them because the alternative — a highlights reel of the directions that happened to pay off — is precisely what makes an external benchmarker repeat our dead ends. Where a claim here was later narrowed or corrected, the correction is stated in place rather than the original quietly edited.
 
 ### 1. Karst K-class fuel taxonomy as a citable contribution
 
@@ -154,7 +155,7 @@ Two independent input defects surfaced in the same audit and are recorded honest
 
 A follow-up measured the frame band where the emulator *is* median-faithful to its teacher on synthetic worlds with physics solved at every scale: **480–1 600 m**. The shipped gate's `×1.5` limit sits inside that measured band, so under a frozen tightening-only policy **nothing was widened** — a measured licence to loosen a safety gate is still not a reason to loosen it while the fidelity holds stand.
 
-**Status: the emulator is opt-in, default-OFF, operator-only, and is an experimental latency product.** No default, routing or calibration surface changed. The physics kernel remains the production path and the ground truth.
+**Status: the emulator is opt-in, default-OFF, operator-only, and is an experimental latency product.** The retrain pre-registered below has since been run and **refuted its own scale hypothesis** (`SCALE_REFUTED`, F-495), so the status is unchanged. No default, routing or calibration surface changed. The physics kernel remains the production path and the ground truth.
 
 The constructive successor is **pre-registered** (2026-09-03): retraining at operational extents — a fixed 10 m physical cell size instead of a frame notion, training crops drawn from large worlds whose horizon burns a *small* fraction, negatives included, and no per-window normalisation — with the corpus, model and serving deltas and **every validation bar frozen before any run**, including the prediction that would refute the approach and name its successor. Whatever it measures, the serving default changes under **no** outcome: pointing production at a new checkpoint is a separately gated operator decision under the holds above.
 
@@ -184,6 +185,117 @@ The objection was station coverage: the valley-only network had no ridge observa
 
 **The deepest reading is the one that generalises.** Every arm's vector correlation against observed valley wind sits at **0.11–0.17 against a pre-registered 0.30 bar** — scheduled scalar, valley neighbours, terrain-downscaled valley mean, and free-stream ridge observation alike. The binding constraint is therefore not the interpolator, the terrain model, or the station count: **hour-to-hour Carnic valley wind is not predictable from any information set tested**, and the decoupling is symmetric (valley → ridge fails too). The remaining branches are new valley stations near the targets, a real NWP source, or vertical-profile data — each of which needs its own pre-registration. Downstream gates stay blocked, and the acquired ridge station is deliberately held **inactive**, because at 17.9 km it is marginally nearer one benchmark event's centroid than the valley station currently serving it, and an acquisition should not silently change an event's schedule wind.
 
+### Since the last sync — September to November 2026 (F-494 → F-916)
+
+> The findings log grew from 493 to **916 entries** between 2026-09-04 and 2026-11-25. **No served default changed in that time**: production still routes priors `v17`, the served fuel map is unchanged, and nothing below was promoted. Almost all of it is diagnosis — pre-registered reads of why the accuracy in finding 3 is what it is, most of them negative. The numbering continues from the highlights above; finding ranges are given so a collaborator can ask for the receipts by number.
+
+### 15. The served calibration was fit on weather one of its events never saw
+
+A week spent reading the calibration record rather than adding to it (F-569 → F-595). The Slovenian fit event behind `v17` carried a seven-sample weather schedule that ended **ten hours before its ignition**, so the fit ran every step of its 24 hours on a single edge-clipped sample; the launch had skipped the weather audit. Re-running the same launch on covered weather, with the audit on, produced a **candidate, not a promotion**. Its optimum is a knife-edge: across the optimiser's final generation, near-identical parameter sets gave simulated areas from **504 to 13 774 ha** on EMSR604, and the served `v17`'s own final generation has the same character (1 948 to 8 846 ha). The recorded "best" is the minimum of a chaotic draw.
+
+Two rules came out of it and now bind every calibration: never launch with the weather audit skipped, and never read an optimiser's best point as a gain before reading the spread of its final generation. A third result is smaller and structural: the `moisture_coupling` axis is **dead on the cross-border scope** — it is a percent-conifer multiplier that only the mixedwood fuel types read, and the cross-border fuel map holds none of those pixels (F-584 → F-588).
+
+⚠ **What this does to finding 3.** The cohort numbers there stand as measured. But the Slovenian side of the served prior should not be quoted as a property of those fires, and the candidate re-fit remains un-routed.
+
+### 16. Severity rasters that were not severity, and progression truth that does not exist
+
+The eight Copernicus-derived burn-severity rasters in the ground-truth store were restored byte-identical to their April digests and found **content-false**: EMSR604's raster was nodata over 100 % of its perimeter, because the pre-fire scene lay east of the fire. They were repaired at source — and the calibration harness turned out never to have used the severity term at all (F-580 → F-583).
+
+Progression truth stays data-blocked (F-572, F-577 → F-579). VIIRS at 375 m answers the old resolution objection, but 5 of 10 registry events have no discoverable final perimeter and the held-out yield is 1 of 4 against a bar of 3. EMSR604 has **exactly two dated perimeters** (1 677 ha and 2 506 ha, a day apart). Final-perimeter overlap therefore remains the only metric this project can score, which is its weakest point and the reason for finding 30.
+
+### 17. Why the front locks: two different mechanisms, both now named
+
+Five days on one question, taken to a close without touching a served default (F-596 → F-620).
+
+- **EMSR604's stall is a starved sample.** The kernel samples fuel only at vertices. After simplification its 20 km stall ring keeps 5–6 vertices, every one on non-fuel, while 94–97 % of the ring's length lies on supported fuel. The front stops on its sampling, not on the landscape (F-613).
+- **The other twelve stalled events are a different mechanism.** The kernel is live; the front is partially collapsed by topology cleanup and restored by the no-shrink guard on **13 807 of 13 807** tail steps, netting exactly 0.0000 m² — which is why no area series ever showed it (F-601).
+- **The terrain band was never where the calibration assumed.** The served slope band is one 3 m raster with no named DEM, and it covers about half of the grid (100 562 of 205 199 ha). Outside that footprint the accessor reads a neutral 1.0, so the Slovenian fit events have never seen terrain on either scope (F-610 → F-614).
+
+### 18. A skill-recovery programme and a native-physics series, both overwhelmingly negative
+
+**Shape is a ceiling, not a lever.** An oracle similarity transform lifts held-out IoU from 0.1707 to **0.5870**, which sets a ceiling; orientation is its largest component (about 36° median misorientation). The lane closed in all three components without a forecast-time correction that recovers it (F-503 → F-511). The simulated front reaches the observed *final* area in a median of **6 minutes of a 27-hour window**, and the cohort splits into two populations that pull the same parameter in opposite directions, so no global lever serves both (F-508 → F-510, F-566).
+
+**One gate passed.** A bounded kernel cleared its ablation-first rescue gate: one Friuli event went from 31 070× over-spread to 3.6×, another from IoU 0 to 0.4889 (F-516 → F-519).
+
+**The native-physics series** — spatial wind inside Rothermel physics, slope-plane projection, two-zone fuel moisture with rain and radiation forcing, canopy wind shelter — produced roughly forty findings in which almost every registered accuracy gate failed (F-517 → F-565, F-591 → F-593). All of it is opt-in and none is promoted. A full code review found no served-path defect but did find the research arm's wind over-driven (F-568). A front-orientation gain measured on seven training events did not transfer to the 67-event Karst cohort (F-634); a runtime gain did, exactly — identical outputs, 1.93× faster on a matched pair (F-633). The 1 022-forecast spatial-atmosphere comparison passed 0 of 42 joint gates (F-628). A side thread compared a heat-conduction model of fuel-particle heating against published laboratory measurements and found its first failure was the measurement window, not the model (F-880, F-891, F-893).
+
+### 19. FWI 2025 grassland indices: the last parity failures were conventions, not formulas
+
+Scored against the `cffdrs-ng` reference over 2 622 rows, the remaining failures in the grassland indices came down to two reference conventions — output rounding to four decimals, and a `round(ws)` rule for choosing the moisture branch — rather than formula errors (F-622 → F-626). The shipped grass functions now follow that rule and reproduce **2 622 of 2 622** rows; 28 rows changed, all inside 9.5 ≤ wind speed < 10 km/h (F-627). This extends finding 13: parity failures are worth localising to the row before anyone edits an equation.
+
+### 20. The registries and the weather stations disagree about the clock
+
+Daylight saving is the test. Across every switch from 1991 to 2026, both national fire registries record ignition in **local wall-clock time**, while six station logs keep a fixed clock; the Italian network labels in UTC and the Slovenian one about an hour ahead, with no daylight saving (F-637, F-638). Replays that had read registry times as UTC — 73 of 79 Karst seed events — ran their weather one to two hours late on summer dates.
+
+The instructive part is what happened next. Correcting the clocks with the calibration held fixed **did not help**: on the qualified holdouts the median paired IoU moved by −0.028, and a factorial traced the loss to the weather phase (F-646, F-647). The calibration had absorbed the error. Source-clock truth is therefore not chosen by IoU, and nothing frozen was changed.
+
+### 21. A deterministic forecast that answers to a whisper
+
+On the July 2022 railway fire, two runs first differ through a **0.06 % change in the build-up index at minute one**, then sample different fuel, and end kilometres apart (F-648). Shorter internal kernel steps raise IoU on the exposed events, but 15 / 7.5 / 3.75 s shows no convergence (F-649, F-650).
+
+A dedicated series then measured the sensitivity and hunted its cause (F-877, F-882 → F-916). Moving a station's readings *within their own reporting step* moves the forecasts of twelve fires by **a fifth of their area at the median**; a perturbation a thousand times smaller still moves forecast area by more than 5 % in half the cases. Candidate explanations were removed one at a time and each failed to quiet it: vertex adding and dropping, outline resolution, jumps of a vertex's read at a cell edge, and the construction of the normals. What did: with every vertex that simplification leaves on a straight side taken out, a thousandth of that perturbation moves the forecast by more than 1 % in **1 of 216 runs, against 76 of 215 as run** (F-912, F-913). It is the position of that kept point that carries the response (F-914), and the point comes from a guard in the geometry library on ring size (F-915). The served path makes the same library call, but every one of the 2 440 outlines it produced on six fires has its vertices on the burn grid, so that route is closed there (F-916).
+
+**For anyone publishing a single deterministic Huygens replay:** state its sensitivity to input rounding. A score from one run is one draw.
+
+### 22. 24 of 80 archived event weather schedules had silently filled values
+
+**24 of 80** archived event weather schedules carried silently filled values inside the event window (F-867). Replacing fills with measured readings changed all eleven scored forecasts, in both directions, with no net gain (F-870). In one case a complete station record raised a Karst event from IoU 0.051 to 0.305 — and it still failed its criterion, on 5 ha of excess (F-866). A neighbouring station's reading is closer to the truth than the fill value in 34 of 39 pairs, rain from one plateau station being the exception (F-874). Missing rain is now preserved as missing.
+
+### 23. Forecast weather is live and opt-in — and its wind loses to persistence
+
+Since 2026-10-04 a run requested with `weather_source="forecast"` uses numerical-weather-prediction hours (ECMWF IFS open data plus Open-Meteo) after the last observation, where it used to hold the last observed value. It is advisory and off by default. Its first pre-registered gate failed on wind: over 56 ECMWF cycles at 40 qualifying stations, forecast wind error is **4.42 km/h against 3.77** for simply holding the last observation, worst in the first 12 hours; relative humidity is better (ratio 0.71). Our pre-registered prediction — "inconclusive" — was wrong (F-643). The gate on fire outcomes cannot be read on past fires at all: of the eight held-out Karst fires since 2022, one has an archived single-cycle forecast that the frozen rule admits, so that gate continues prospectively (F-635).
+
+### 24. The July 2022 railway fire, taken apart
+
+The Italian lobe of the 2022 cross-border fire (EMSR601) started at several points along a railway and has been this project's hardest event. Dozens of findings went into it (F-648 → F-717). The ones that generalise:
+
+- **The "observed" perimeter is a mid-run snapshot**, and a quarter of its boundary is the edge of the mapped area — which is the state border, with the burn continuing across it in the same satellite pass. Area simulated beyond that edge is unmapped, not over-predicted (F-687 → F-689).
+- **Started from the reported railway points, no configuration runs the event without overshoot** (F-690).
+- **A standing front can be pinned across open fuel.** One stalled outline was held by 16 vertices on non-fuel cells, with chords of 273–445 m lying over forest and grass; every vertex that moved ended under the 2 m simplification distance and was dropped (F-699 → F-701).
+- **A rate setting chosen on this fire did not transfer** to the held-out August 2022 Socerb fire (F-717, F-719). On that fire the measured wind direction is what places the burn: at the scar's size IoU is 0.553 under measured wind, 0.357 for a disc, and 0.176 under a placeholder direction — while its two nearest anemometers disagree by 1.6× in speed (F-720, F-728).
+
+### 25. Seventeen held-out Karst fires: what the scars are, and what the engine does with them
+
+Replayed at stock rates for up to 24 hours, nine of 17 held-out events never reach their scar's size and eight pass it (F-729). Two readings of the scars themselves matter more than any score. The fuel map does not bound them: 15 of 17 have fuel on at least 90 % of the 30 m just outside their edge (F-737). And **they are the shapes of fought fires**: crews were on scene within a median of 10 minutes, when the simulated fire is 0.07 % of the scar (F-738). A model without suppression is being scored against outlines that suppression drew.
+
+The same cohort exposed properties of the engine that we would rather publish than have found for us:
+
+- The calibrated wind multiplier is applied before the ellipse shape, so the kernel's length-to-breadth ratio **never exceeds 1.003** in the stored Karst runs (F-733).
+- Through the served executor's default front mode, 15 of 17 held-out fires over-run to 30–303× their scar in six hours (F-743).
+- On the polygon-only path the outline can turn clockwise, after which the kernel moves the front inward; this is a fault of that path, not of the served default (F-747, F-753).
+- Grass receives no spread rate when no curing value is handed to the kernel, in either mode (F-749, F-753). Supplying one releases the stalled runs (F-750) but does not rescue the served default, whose footprint then grows in every fire (F-760).
+- The corrected path does not clear its rescue gate on 25 further fires (F-754). **Nothing was promoted.**
+
+### 26. Mountain fires in Friuli: right size, wrong place, and a staircase
+
+The first single-event re-fit on the Carnic side — the August 2026 Tolmezzo fire — **fails**: 880 evaluations reach IoU 0.102 at best, no better than the served point, and not robust to the ignition-time uncertainty. No prior was written (F-640, F-644). A long arrival-time series on Tolmezzo, Tarvisio, Moggio and Gemona used dated satellite detections as timing evidence and found gains that trade missed burn against excess burn rather than removing either (F-761 → F-857).
+
+Two results are structural. On six Friuli mountain fires replayed to the observed area, **every simulated footprint is an axis-aligned staircase that does not follow the terrain**, under served and neutral priors alike, and no single served stage, switched off alone, removes it (F-896, F-902, F-904). And three mechanisms built for ridge-top lightning fires that burn downhill — rolling burning material, a held ignition, a night-time downslope wind — each failed its own pre-registered rule, so there was nothing to combine (F-907 → F-911).
+
+### 27. Three corrections on the served path: barriers, terrain, and the start point
+
+- **Barriers.** Under the default railway setting the engine stopped fire at only one of its two railway files (F-875). The Slovenian forest-road layer had slowed no fire at all, because a renamed registry entry left the file unrecognised (F-876). Once recognised, its effect on six-hour burned area averaged about −1 % and could not be separated from the effect of moving the start by one metre (F-881 → F-885).
+- **Terrain.** Attaching the 10 m slope and aspect rasters to the served Karst engine would have applied the slope factor twice — ×9.71 becoming ×102.79 at one served pixel. The engine now refuses them on that fuel map (F-878).
+- **Start point.** The service judged a requested start by the pixel whose north-west corner was nearest, not the pixel it lies in, which moved a start without need on 5.75 % of the calibrated ground. Fixed and released on 2026-11-24 (F-886, F-888).
+
+### 28. Fire–atmosphere coupling, continued: the terrain-wind arms still lose to a scalar
+
+Finding 14 has two sequels. The elevation model handed to the terrain-wind jobs in the first gate was **80 % zero fill**, with two of its three stations sitting on the fill; on a model that covers the stations the arm improves from 1.7215 to 1.5859 and still loses to the scheduled scalar's 1.4964 (F-868, F-869). A momentum solver was then tried: at 30 m its solves ran to 2 000 iterations without converging and the read is void (F-871); at 500 m it scores 1.5433 (F-879); at 100 m, 1.5197, above its fail threshold (F-897). The scheduled scalar wind remains the served input.
+
+### 29. New areas: Sicily runs a full calibration and stays inactive
+
+Sicily is the first staged profile to run a stratified calibration and a held-out read (F-639 → F-642, F-655, F-658). The fit of the arrival-time solver to 180 fires finished in 27.7 hours and lifted mean IoU from 0.020 to 0.093 — with its best point on the edge of the allowed range. On 1 122 held-out fires the fitted setting beat the untuned model in four of six fire types, by about 0.05–0.07. Overlap is still low (0.04–0.10), so **the model is not calibrated there and nothing is promoted**; the gain is mostly fires no longer burning far too large.
+
+Elsewhere: an independent FVG panel was assembled under frozen rules — five larger fires, two of which have their official ignition point off burnable fuel in the fuel map (F-860, F-862), and 72 small fires with qualified inputs, all under 10 ha (F-863). On 71 of the small fires a civil-time reading of the weather shows no effect on IoU (F-864). A province-line seam in the Trentino–Alto Adige preview fuel map was source resolution, removed by using the province's own forest-type vector (F-651). And Veneto's missing ignition hour turned out to be a *report* time, which on the FVG control trails the recorded start by a median of 15.5 minutes and by 170 minutes at the 90th percentile (F-676).
+
+### 30. The July 2022 benchmark event is under review against a published reconstruction
+
+A proceedings paper published in July 2026 reconstructs the Goriški Kras fire from satellite imagery and the incident commander's report (Saražin, Seifert Barba & Ogrin 2026, [doi:10.3390/eesp2026046009](https://doi.org/10.3390/eesp2026046009)). It finds **three separate fires**, ignited on 15, 17 and 19 July, that merged on 22 July and reached a final 4 249 ha on 24 July.
+
+Our EMSR604 benchmark replays the Slovenian lobe as **one fire ignited on 20 July from one point**, scored against the Copernicus state of 22 July (2 506 ha). The reconstruction contradicts that start, and the outline we score against is an intermediate state. ⚠ **Every EMSR604 number on this page — finding 11 and the scorecard below — is therefore provisional**: it measures fit to an outline, not reproduction of how the fire spread. The Italian side agrees between the two records (570 ha against Copernicus EMSR601's 573 ha). The event will be rebuilt as a multi-ignition replay and scored against progression rather than a single outline. This is not yet a numbered finding; it is stated here because a reader benchmarking against EMSR604 needs to know it now.
+
+**Alongside the science, and not findings.** The held-out cohort now ships as a versioned, hash-pinned asset with a mechanical "never fit on holdout" guard and a read-only `GET /benchmarks/cohorts`. Ensembles gained a spread-corridor graph recovered from member arrival fields. A read-only data-asset inventory (`/catalog/*`) lists every dataset and research asset the engine holds. Three opt-in engine diagnostics (per-vertex trace, per-step ellipse extremes, envelope output beside the realised head rate) reproduce every anchor result exactly when off.
+
 ---
 
 ## Benchmarking — external comparators, on the same footing
@@ -205,7 +317,7 @@ PyroWISE is benchmarked two ways, both against **observed** fire perimeters (Cop
 | _(30 m / 75 d free-burn vs 120 m / 20 d bounded Cell2Fire)_ | signed area error | +2.7 (×3.7 over) | −0.5 (under) | Cell2Fire closer to 0, PyroWISE further |
 |  | Hausdorff (m) | 62 936 | 64 311 | comparable |
 | **CFSDS Nadina** (CA-BC, 2018) | IoU | 0.0 (mask-aware) | Cell2Fire 0.03 | Both low absolute fidelity — benchmark transferability evidence, not production |
-| **EMSR604** (IT/SI Karst, 2 506 ha observed) | IoU | 0.1807 *(eikonal on FARSITE's own Rothermel / FBFM40 physics, uncalibrated)* | FARSITE **0.5317** | The fully decomposed case — see finding 11. FARSITE over-spreads to 4 130 ha; PyroWISE's eikonal under-spreads to 575 ha; the gap survives every ablation and is attributed to the **core propagator** |
+| **EMSR604** (IT/SI Karst, 2 506 ha observed) | IoU | 0.1807 *(eikonal on FARSITE's own Rothermel / FBFM40 physics, uncalibrated)* | FARSITE **0.5317** | ⚠ **Provisional — see finding 30**: the single-ignition start is contradicted by a published reconstruction. The fully decomposed case — see finding 11. FARSITE over-spreads to 4 130 ha; PyroWISE's eikonal under-spreads to 575 ha; the gap survives every ablation and is attributed to the **core propagator** |
 
 **Important caveat on the Dixie comparator.** A full-resolution, full-horizon Cell2Fire replay of the Dixie megafire is *computationally infeasible*: the canonical engine overflows two hardcoded fixed-size arrays ~12× on the 20 M-cell / 1 780 h Dixie inputs and is super-linear in weather periods. The Cell2Fire column above is therefore a **bounded run** (120 m downsample, 20-day cap, patched engine) — published transparently as bounded transferability evidence, **not** a full-fidelity comparison. This is a paper-grade finding in its own right: practitioners benchmarking on continental megafires need to know about this engine-side limit.
 
@@ -227,7 +339,7 @@ Twenty-one profiles are registered. **Four are active, and only two of those ser
 | `veneto_v1`, `croatia_istria_v1`, `emilia_romagna_v1`, `toscana_v1`, `trentino_alto_adige_v1`, `umbria_v1`, `marche_v1`, `lazio_v1`, `campania_v1`, `puglia_v1`, `sicilia_v1` | operational | **inactive** | hindcast · planning *(when activated)* |
 | `portugal_v1`, `greece_v1` | research_transferability | **inactive** | hindcast · benchmark_only |
 
-**Read that table strictly.** `inactive` means the profile, its source registry and its data-quality flags exist and are version-controlled — *not* that the region is served. Eleven regional profiles — ten Italian, plus Croatian Istria — are staged behind their fuel-input gates. The two Iberian/Aegean profiles are deliberately a **different kind**: `research_transferability` is not an operational kind, and neither is permitted `nowcast` or `scenario` in any state. Activating any profile is a gated promotion with its own evidence, not a configuration change.
+**Read that table strictly.** `inactive` means the profile, its source registry and its data-quality flags exist and are version-controlled — *not* that the region is served. Eleven regional profiles — ten Italian, plus Croatian Istria — are staged behind their fuel-input gates. The two Iberian/Aegean profiles are deliberately a **different kind**: `research_transferability` is not an operational kind, and neither is permitted `nowcast` or `scenario` in any state. Activating any profile is a gated promotion with its own evidence, not a configuration change. Sicily shows what that means in practice: it has now run a full stratified calibration and a held-out read, improved on the untuned model in four of six fire types, and **stays inactive** because the overlap is still too low to call calibrated (finding 29).
 
 Two live examples of what those gates catch, both worth having in public:
 
@@ -249,7 +361,7 @@ This section is the equivalent of a paper's *Methods → Data sources* — every
 | **WISE / Prometheus** (Canadian Forest Service) | Reference implementation of the CFFDRS science we reimplement. File-boundary external comparator for benchmark events. | [firegrowthmodel.ca](https://firegrowthmodel.ca/) · [WISE-Developers GitHub](https://github.com/WISE-Developers) |
 | **Cell2Fire** (Pais et al. 2019) | Stochastic, cell-based comparator. Scored against PyroWISE on Nadina and Dixie. | [github.com/cell2fire/Cell2Fire](https://github.com/cell2fire/Cell2Fire) |
 | **FARSITE / FlamMap / BehavePlus** (USDA / Missoula Fire Sciences Lab) | **Executed file-boundary comparator**, not merely a reference: the pinned FARSITE build is the engine behind the EMSR604 propagator decomposition (finding 11). Also the reference for FBFM40 fuel models and Rothermel. | [firelab.org](https://www.firelab.org/) |
-| **CFFDRS science** (NRCan / Canadian Forest Service) | The peer-reviewed FWI / FBP / Huygens foundations we reimplement. | [github.com/cffdrs](https://github.com/cffdrs) |
+| **CFFDRS science** (NRCan / Canadian Forest Service) | The peer-reviewed FWI / FBP / Huygens foundations we reimplement, including the `cffdrs-ng` reference used for FWI 2025 grassland parity (finding 19). | [github.com/cffdrs](https://github.com/cffdrs) |
 
 ### Smoke and atmospheric dispersion
 
@@ -265,7 +377,9 @@ This section is the equivalent of a paper's *Methods → Data sources* — every
 |---|---|---|
 | **ARPA FVG OSMER** | Italian regional meteorological observations and forecast (hourly). | [osmer.fvg.it](https://www.osmer.fvg.it/) |
 | **ARSO** | Slovenian Environment Agency — meteorology (30 min), DMR1 LiDAR DTM, GKOT LAZ tile pack, conservation overlays. | [meteo.arso.gov.si](https://meteo.arso.gov.si/) · [arso.gov.si](https://www.arso.gov.si/) |
-| **Open-Meteo** | Reanalysis / public forecast feed used by comparator workflows when authoritative station coverage is sparse. | [open-meteo.com](https://open-meteo.com/) |
+| **Open-Meteo** | Reanalysis / public forecast feed used by comparator workflows when authoritative station coverage is sparse, and one of the two sources of the opt-in forecast-weather lane (finding 23). | [open-meteo.com](https://open-meteo.com/) |
+| **ECMWF IFS open data** | Numerical weather prediction for the opt-in forecast-weather lane (finding 23). | [ecmwf.int/en/forecasts/datasets/open-data](https://www.ecmwf.int/en/forecasts/datasets/open-data) |
+| **WindNinja** (USDA Missoula Fire Sciences Lab) | Terrain-adjusted wind fields for the fire–atmosphere research arm (findings 14 and 28). Research only; not a served input. | [github.com/firelab/windninja](https://github.com/firelab/windninja) |
 | **Copernicus C3S / ERA5 (CDS)** | Reanalysis-grade weather for hindcasts, calibration and out-of-sample validation. | [cds.climate.copernicus.eu](https://cds.climate.copernicus.eu/) |
 | **EUMETSAT LSA-SAF (FRP)** | Geostationary fire radiative power timelines (MSG-SEVIRI) for ground-truth ingest. | [landsaf.ipma.pt](https://landsaf.ipma.pt/) |
 | **NASA FIRMS** | Active-fire detections (MODIS / VIIRS) feeding the active-fire trigger hook + EO progression factory. | [firms.modaps.eosdis.nasa.gov](https://firms.modaps.eosdis.nasa.gov/) |
@@ -354,4 +468,4 @@ The boundary table in [OPEN_VS_COMMERCIAL.md](OPEN_VS_COMMERCIAL.md) makes the s
 
 ---
 
-<sub>**This page last synced with the engine on 2026-09-04**, against finding F-493 and priors v17. Numbers here are snapshots of a moving research programme: where a figure carries a date or a version, prefer it to the prose around it, and treat anything undated as approximate. If you are benchmarking against PyroWISE and a number here matters to your result, open an issue and we will tell you what it looks like today.</sub>
+<sub>**This page last synced with the engine on 2026-12-01**, against finding F-916 and priors v17. Numbers here are snapshots of a moving research programme: where a figure carries a date or a version, prefer it to the prose around it, and treat anything undated as approximate. If you are benchmarking against PyroWISE and a number here matters to your result, open an issue and we will tell you what it looks like today.</sub>
